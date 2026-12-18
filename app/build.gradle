@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.kenny.webview'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.kenny.webview'
+        minSdk 26
+        targetSdk 36
+        versionCode 100
+        versionName '1.0.0'
+    }
+    buildTypes { release { minifyEnabled false } }
+}
