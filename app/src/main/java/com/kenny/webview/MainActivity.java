@@ -223,7 +223,43 @@ public class MainActivity extends Activity {
         loadAddress(current(),input.trim());
     }
 
+    private String normalizeShortcutText(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9]+", " ").trim().replaceAll("\\s+", " ");
+    }
+
+    private JSONObject findShortcut(String input) {
+        JSONArray shortcuts = wp.optJSONArray("shortcuts");
+        if (shortcuts == null) return null;
+        String phrase = normalizeShortcutText(input);
+        if (phrase.length() < 12) return null;
+        JSONObject best = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (int i = 0; i < shortcuts.length(); i++) {
+            JSONObject item = shortcuts.optJSONObject(i);
+            if (item == null) continue;
+            String trigger = normalizeShortcutText(item.optString("trigger", ""));
+            if (trigger.isEmpty()) continue;
+            int score = Integer.MIN_VALUE;
+            if (phrase.equals(trigger)) score = 300000 + trigger.length();
+            else if (phrase.contains(trigger)) score = 200000 + trigger.length();
+            else if (trigger.contains(phrase)) score = 100000 - trigger.length();
+            if (score > bestScore) {
+                bestScore = score;
+                best = item;
+            }
+        }
+        return best;
+    }
+
     private void loadAddress(Tab tab,String input) {
+        JSONObject shortcut = findShortcut(input);
+        if (shortcut != null) {
+            String id = shortcut.optString("id", "");
+            showInternal(tab, shortcut.optString("title", "Web page"),
+                shortcut.optString("html", "<h1>Empty WP page</h1>"), id);
+            return;
+        }
         String value=input;
         if(!value.matches("(?i)^[a-z][a-z0-9+.-]*:.*")) {
             if(value.contains(" ") || !value.contains(".")) {
