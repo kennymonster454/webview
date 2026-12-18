@@ -1,0 +1,15 @@
+{
+  "format": "WEB_PROFILE",
+  "formatVersion": 1,
+  "profileVersion": "1.0.0",
+  "name": "WebView Default",
+  "home": "wp://home",
+  "searchUrl": "https://www.google.com/search?q=%s",
+  "shortcuts": [
+    {"id":"home","title":"Home","trigger":"home","html":"<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>WebView</title><style>body{margin:0;background:#111827;color:#f9fafb;font:16px Arial}.hero{padding:36px 24px;background:linear-gradient(135deg,#4338ca,#0891b2)}main{padding:24px}a{color:#67e8f9}.tile{display:block;padding:16px;margin:12px 0;border-radius:14px;background:#1f2937;color:white;text-decoration:none}</style></head><body><header class=\"hero\"><h1>WebView</h1><p>Your web, your profiles.</p></header><main><a class=\"tile\" href=\"wp://extensions\">Extensions</a><a class=\"tile\" href=\"wp://profiles\">Web Profiles</a><p>Enter a website or a <code>wp:</code> address above.</p></main></body></html>"}
+  ],
+  "extensions": [
+    {"id":"reader-mode","name":"Reader Mode helper","enabled":true,"description":"Adds a compact reader-mode action to supported pages.","script":"(function(){if(document.getElementById('wp-reader-button'))return;var b=document.createElement('button');b.id='wp-reader-button';b.textContent='Reader';b.style='position:fixed;z-index:2147483647;right:12px;bottom:12px;padding:10px 14px;border:0;border-radius:20px;background:#4338ca;color:white;font-weight:bold;box-shadow:0 3px 16px #0006';b.onclick=function(){document.body.style.maxWidth='760px';document.body.style.margin='24px auto';document.body.style.padding='0 18px';document.body.style.lineHeight='1.7';document.body.style.fontSize='18px';};document.documentElement.appendChild(b);})();"}
+  ],
+  "settings": {"javascript":true,"domStorage":true,"restoreLastTabs":true,"desktopMode":false}
+}
