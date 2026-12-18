@@ -3,6 +3,8 @@ package com.kenny.webview;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Color;
@@ -17,6 +19,8 @@ import android.widget.*;
 import org.json.*;
 import java.io.*;
 import java.net.URLEncoder;
+import java.net.URL;
+import java.net.HttpURLConnection;
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -27,7 +31,6 @@ public class MainActivity extends Activity {
     private int activeTab = -1;
     private JSONObject wp;
     private File wpDirectory;
-    private static final int PICK_WP = 71;
     private static final int PICK_HTML = 72;
     private static final String HOME = "wp://home";
     private static final int INK = Color.rgb(17, 15, 34);
@@ -48,8 +51,10 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(16, 14, 29));
         wpDirectory = new File(getFilesDir(), "WP");
         if (!wpDirectory.exists()) wpDirectory.mkdirs();
+        boolean firstInstall = !new File(wpDirectory, "active.wp").exists();
         loadWp();
         buildUi();
+        if (firstInstall) updateWp(false);
         if (getPreferences(0).getBoolean("restore", true)) restoreTabs();
         if (tabs.isEmpty()) addTab(HOME);
     }
@@ -142,6 +147,7 @@ public class MainActivity extends Activity {
     private void addTab(String url) {
         Tab tab = new Tab(); tab.id = UUID.randomUUID().toString();
         WebView view = new WebView(this); tab.view = view;
+        view.addJavascriptInterface(new WebProfileBridge(), "WebProfileBridge");
         WebSettings s = view.getSettings();
         s.setJavaScriptEnabled(wp.optJSONObject("settings")==null || wp.optJSONObject("settings").optBoolean("javascript",true));
         s.setDomStorageEnabled(wp.optJSONObject("settings")==null || wp.optJSONObject("settings").optBoolean("domStorage",true));
@@ -321,31 +327,92 @@ public class MainActivity extends Activity {
     }
 
     private String profilesHtml() {
-        File[] files=wpDirectory.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".wp"));
-        StringBuilder h=new StringBuilder("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font:16px Arial;background:#111827;color:white;padding:24px'><h1>Web Profiles</h1><p>Active profile: ").append(escape(wp.optString("name","Unnamed"))).append("</p>");
-        if(files!=null)for(File f:files)h.append("<p>").append(escape(f.getName())).append("</p>");
-        h.append("<p>Use the menu → Import WP to add a profile.</p></body>");return h.toString();
+        String version = wp.optString("profileVersion", "unknown");
+        StringBuilder h = new StringBuilder("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font:16px Arial;background:#111827;color:white;padding:24px'><h1>Web Profiles</h1><section style='padding:18px;background:#1f2937;border-radius:14px'><h2 style='margin-top:0'>");
+        h.append(escape(wp.optString("name", "Unnamed"))).append("</h2><p>Installed version: ").append(escape(version));
+        h.append("</p><p>Source: kennymonster454/simple</p><button onclick='WebProfileBridge.updateWp()' style='width:100%;padding:14px;border:0;border-radius:10px;background:#6748cc;color:white;font-size:16px;font-weight:bold'>Update WP</button>");
+        h.append("<p style='color:#aeb4c2;font-size:13px'>Checks GitHub for the latest Web Profile and installs it when a newer version is available.</p></section></body>");
+        return h.toString();
+    }
+
+    private class WebProfileBridge {
+        @JavascriptInterface public void updateWp() {
+            runOnUiThread(() -> MainActivity.this.updateWp(true));
+        }
+    }
+
+    private void updateWp(boolean showMessages) {
+        if (showMessages) Toast.makeText(this, "Checking GitHub for WP updates…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://raw.githubusercontent.com/kennymonster454/simple/main/app/android/app/src/main/assets/simple-profile.sprof");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(12000);
+                connection.setReadTimeout(12000);
+                connection.setRequestProperty("Cache-Control", "no-cache");
+                int status = connection.getResponseCode();
+                if (status != HttpURLConnection.HTTP_OK) throw new IOException("GitHub returned HTTP " + status);
+                String raw;
+                try (InputStream in = connection.getInputStream()) { raw = read(in); }
+                JSONObject candidate = new JSONObject(raw);
+                if (!"WEB_PROFILE".equals(candidate.optString("format"))) throw new IOException("GitHub file is not a WEB_PROFILE");
+                String latest = candidate.optString("profileVersion", "0");
+                String installed = wp.optString("profileVersion", "0");
+                if (compareVersions(latest, installed) <= 0 && new File(wpDirectory, "active.wp").exists()) {
+                    runOnUiThread(() -> {
+                        if (showMessages) Toast.makeText(this, "WP is already up to date (" + installed + ").", Toast.LENGTH_LONG).show();
+                    });
+                    return;
+                }
+                write(new File(wpDirectory, "active.wp"), raw);
+                runOnUiThread(() -> {
+                    wp = candidate;
+                    if (showMessages) Toast.makeText(this, "WP updated to " + latest + ".", Toast.LENGTH_LONG).show();
+                    if (current() != null && current().url.startsWith("wp://profiles")) navigate("wp://profiles");
+                    else if (current() != null && current().url.startsWith("wp://home")) navigate("wp://home");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (showMessages) Toast.makeText(this, "WP update failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    private int compareVersions(String a, String b) {
+        String[] x = a.split("\\.");
+        String[] y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int xi = i < x.length ? parseVersionPart(x[i]) : 0;
+            int yi = i < y.length ? parseVersionPart(y[i]) : 0;
+            if (xi != yi) return Integer.compare(xi, yi);
+        }
+        return 0;
+    }
+
+    private int parseVersionPart(String part) {
+        String digits = part.replaceAll("[^0-9].*$", "");
+        try { return Integer.parseInt(digits); } catch (Exception ignored) { return 0; }
     }
 
     private void showMenu() {
-        String[] items={"New tab","Extensions","Web Profiles","Import WP profile","Open local HTML","Close current tab","Settings / reload WP"};
+        String[] items={"New tab","Extensions","Web Profiles","Open local HTML","Close current tab","Update WP"};
         new AlertDialog.Builder(this).setTitle("WebView").setItems(items,(d,n)->{
             switch(n){
                 case 0:addTab(HOME);break;
                 case 1:navigate("wp://extensions");break;
                 case 2:navigate("wp://profiles");break;
-                case 3:pickWp();break;
-                case 4:pickHtml();break;
-                case 5:if(current()!=null)closeTab(activeTab);break;
-                case 6:loadWp();Toast.makeText(this,"Web Profile reloaded.",Toast.LENGTH_SHORT).show();break;
+                case 3:pickHtml();break;
+                case 4:if(current()!=null)closeTab(activeTab);break;
+                case 5:updateWp(true);break;
             }
         }).show();
     }
 
-    private void pickWp() {
-        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(i,PICK_WP);
-    }
     private void pickHtml() {
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("text/html");i.addCategory(Intent.CATEGORY_OPENABLE);
         startActivityForResult(i,PICK_HTML);
@@ -355,13 +422,7 @@ public class MainActivity extends Activity {
         if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         try(InputStream in=getContentResolver().openInputStream(data.getData())) {
             String raw=read(in);
-            if(requestCode==PICK_WP) {
-                JSONObject candidate=new JSONObject(raw);
-                if(!"WEB_PROFILE".equals(candidate.optString("format")))throw new Exception("This file is not a WEB_PROFILE.");
-                write(new File(wpDirectory,"active.wp"),raw);wp=candidate;
-                Toast.makeText(this,"WP profile imported and activated.",Toast.LENGTH_LONG).show();
-                if(current()!=null)navigate(HOME);
-            } else if(requestCode==PICK_HTML) {
+            if(requestCode==PICK_HTML) {
                 String html=raw; if(current()==null)addTab(HOME);
                 showInternal(current(),data.getData().getLastPathSegment(),html,"imported-html");
             }
@@ -386,6 +447,7 @@ public class MainActivity extends Activity {
     }
     private void configureRestoredTab(Tab tab) {
         WebSettings s=tab.view.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setAllowContentAccess(true);
+        tab.view.addJavascriptInterface(new WebProfileBridge(), "WebProfileBridge");
         tab.view.setWebChromeClient(new WebChromeClient(){
             @Override public void onReceivedTitle(WebView v,String title){if(title!=null){tab.title=title;refreshTabStrip();}}
         });
