@@ -329,7 +329,7 @@ public class MainActivity extends Activity {
         String version = wp.optString("profileVersion", "unknown");
         StringBuilder h = new StringBuilder("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font:16px Arial;background:#111827;color:white;padding:24px'><h1>Web Profiles</h1><section style='padding:18px;background:#1f2937;border-radius:14px'><h2 style='margin-top:0'>");
         h.append(escape(wp.optString("name", "Unnamed"))).append("</h2><p>Installed version: ").append(escape(version));
-        h.append("</p><p>Saved on this device.</p><button onclick='location.href="wp://store"' style='width:100%;padding:14px;border:0;border-radius:10px;background:#6748cc;color:white;font-size:16px;font-weight:bold'>Browse WP Store</button></section></body>");
+        h.append("</p><p>Saved on this device.</p><button onclick='location.href=\"wp://store\"' style='width:100%;padding:14px;border:0;border-radius:10px;background:#6748cc;color:white;font-size:16px;font-weight:bold'>Browse WP Store</button></section></body>");
         return h.toString();
     }
 
