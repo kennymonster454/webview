@@ -1,4 +1,4 @@
-name: Build WebView Android APK
+name: Build and Sign WebView Android APK
 
 on:
   push:
@@ -13,18 +13,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build APK
-        run: gradle assembleDebug
-      - name: Upload APK
+
+      - name: Restore release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIMPLE_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/webview-release.p12"
+          chmod 600 "$RUNNER_TEMP/webview-release.p12"
+
+      - name: Build signed release APK
+        env:
+          WEBVIEW_SIGNING_STORE: ${{ runner.temp }}/webview-release.p12
+          WEBVIEW_SIGNING_STORE_PASSWORD: ${{ secrets.SIMPLE_RELEASE_STORE_PASSWORD }}
+          WEBVIEW_SIGNING_KEY_ALIAS: ${{ secrets.SIMPLE_RELEASE_KEY_ALIAS }}
+          WEBVIEW_SIGNING_KEY_PASSWORD: ${{ secrets.SIMPLE_RELEASE_KEY_PASSWORD }}
+        run: gradle assembleRelease
+
+      - name: Verify APK signature
+        shell: bash
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: WebView-Android-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: WebView-Android-release-signed
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
