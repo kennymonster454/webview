@@ -157,9 +157,9 @@ public class MainActivity extends Activity {
             final int index=i; Tab tab=tabs.get(i);
             Button chip=new Button(this); String name=tab.title==null?"Tab":tab.title;
             if(name.length()>13) name=name.substring(0,12)+"…";
-            chip.setText((i==activeTab?"● ":"")+name+"  ×"); chip.setTextSize(11); chip.setAllCaps(false);
+            chip.setText((i==activeTab?"● ":"")+name); chip.setTextSize(11); chip.setAllCaps(false);
             chip.setPadding(8,0,8,0); chip.setMinWidth(70);
-            chip.setOnClickListener(v->{ if (index<tabs.size()) { if (tabStrip!=null && chip.getText().toString().endsWith("×") && tabs.size()>1) { int x=(int)v.getTag(); if(x>=0){selectTab(x);closeTab(x);} } else selectTab(index); }});
+            chip.setOnClickListener(v->{ if (index<tabs.size()) selectTab(index); });
             chip.setOnLongClickListener(v->{new AlertDialog.Builder(this).setItems(new String[]{"Switch to tab","Close tab"},(d,which)->{if(which==0)selectTab(index);else closeTab(index);}).show();return true;});
             chip.setTag(i); tabStrip.addView(chip);
         }
@@ -307,7 +307,15 @@ public class MainActivity extends Activity {
     }
     private void configureRestoredTab(Tab tab) {
         WebSettings s=tab.view.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setAllowContentAccess(true);
-        tab.view.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView v,String url){tab.url=displayUrl(url);if(tab==current())address.setText(tab.url);injectExtensions(v);saveTabs();}});
+        tab.view.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request) {
+                String next=request.getUrl().toString();
+                if(next.startsWith("wp://")){if(tabs.contains(tab)){selectTab(tabs.indexOf(tab));navigate(next);}return true;}
+                return false;
+            }
+            @Override public void onPageFinished(WebView v,String url){tab.url=displayUrl(url);if(tab==current())address.setText(tab.url);injectExtensions(v);saveTabs();}
+            @Override public void onReceivedTitle(WebView v,String title){if(title!=null){tab.title=title;refreshTabStrip();}}
+        });
     }
     private void write(File f,String value)throws Exception {try(FileOutputStream o=new FileOutputStream(f)){o.write(value.getBytes("UTF-8"));}}
     private String read(InputStream in)throws Exception {ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] x=new byte[8192];int n;while((n=in.read(x))>0)b.write(x,0,n);return b.toString("UTF-8");}
