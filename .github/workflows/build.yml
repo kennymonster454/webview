@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,9 +46,13 @@ jobs:
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v4
+      - name: Publish signed APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: WebView-Android-release-signed
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+          tag_name: webview-build-${{ github.run_number }}
+          name: WebView build ${{ github.run_number }}
+          body: |
+            Signed Android APK built from commit ${{ github.sha }}.
+          files: app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
+          make_latest: true
