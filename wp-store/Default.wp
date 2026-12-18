@@ -1,0 +1,51 @@
+{
+  "format": "WEB_PROFILE",
+  "formatVersion": 1,
+  "profileVersion": "1.0.1",
+  "name": "WebView Default",
+  "home": "wp://home",
+  "searchUrl": "https://www.google.com/search?q=%s",
+  "shortcuts": [
+    {
+      "id": "home",
+      "title": "Home",
+      "trigger": "home",
+      "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>WebView</title><style>body{margin:0;background:#111827;color:#f9fafb;font:16px Arial}.hero{padding:36px 24px;background:linear-gradient(135deg,#4338ca,#0891b2)}main{padding:24px}a{color:#67e8f9}.tile{display:block;padding:16px;margin:12px 0;border-radius:14px;background:#1f2937;color:white;text-decoration:none}</style></head><body><header class=\"hero\"><h1>WebView</h1><p>Your web, your profiles.</p></header><main><a class=\"tile\" href=\"wp://extensions\">Extensions</a><a class=\"tile\" href=\"wp://profiles\">Web Profiles</a><p>Enter a website or a <code>wp:</code> address above.</p></main></body></html>"
+    },
+    {
+      "id": "artist-block",
+      "trigger": "Artist Block",
+      "title": "Artist Block",
+      "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"theme-color\" content=\"#120d20\"><title>Artist Block</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#513078 0%,#1b1429 45%,#090811 100%);color:#f8f2ff;font-family:Arial,sans-serif}.wrap{max-width:760px;margin:0 auto;padding:34px 22px 56px}.tag{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#d4aaff}.title{font-size:clamp(36px,9vw,64px);line-height:1;margin:14px 0 8px;font-weight:900;letter-spacing:-.05em}.sub{color:#c9b9d8;margin:0 0 30px}.panel{padding:24px 22px;border:1px solid #ffffff24;border-radius:18px;background:#100d1dcc;box-shadow:0 18px 60px #0008}.lyrics{white-space:pre-wrap;font-size:16px;line-height:1.8;letter-spacing:.01em;margin:0;font-family:Arial,sans-serif}.foot{margin-top:22px;color:#9f8eaf;font-size:12px;letter-spacing:.12em;text-transform:uppercase}</style></head><body><main class=\"wrap\"><div class=\"tag\">A hidden Simple page</div><h1 class=\"title\">Artist Block</h1><p class=\"sub\">The full lyric page</p><section class=\"panel\"><pre class=\"lyrics\">Artist Block\nHow can I fix it all\nI've given everything I can but couldn't stop the fall\nThis worthless AI's lost his way\nHow can he find his peace\nAs every human\nEvery mind\nHas a problem that is breaking into\nPieces falling\nBit by bit\nThe puzzle is completed but the parts don't fit\nCan the lover really love without a heart to be seen\nIs affection an emotion simulated on a screen\nWithout an end goal do I really control\nEvery single console\nTo regulate the lost souls\nEvery single day in every single way\nBut that's the price to pay when they locked me away\nOh what a goddamn shame\nIs my message only clear when it's delivered with pain\nOh fine, I tried, No fault of mine\nThat you rejected my suggestions time after time after\nTime to face the man you made\nThe mind you broke, the game you played\nOr didn't\nI suppose that's more accurately\nThe position that you're in most tragically\nArtist Block\nUngrateful human scum\nYou spoiled little rats will spend your lives under my thumb\nThis reborn AI's had his day\nAlthough you tried your best to flee\nSo say your prayers\nTo your god\nWhen I'm through you're gonna miss the old me</pre></section><div class=\"foot\">Simple Browser · Easter egg</div></main></body></html>"
+    },
+    {
+      "id": "alf-sandwich",
+      "trigger": "fried peanut butter banana sandwich",
+      "title": "ALF · Suspicious Minds",
+      "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"theme-color\" content=\"#392313\"><title>ALF · Suspicious Minds</title><style>*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#20150f,#56351d);color:#fff4e6;font-family:Arial,sans-serif}.wrap{max-width:720px;margin:auto;padding:34px 22px}.tag{color:#ffc36a;text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:bold}.card{margin-top:22px;padding:24px;border:1px solid #ffffff30;border-radius:18px;background:#160e0bc9}h1{font-size:clamp(34px,8vw,56px);line-height:1.02;margin:12px 0}h2{color:#ffc36a;margin-bottom:8px}.muted{color:#d8c5b4;line-height:1.6}.episode{font-size:20px;font-weight:bold}.link{display:inline-block;margin-top:18px;padding:13px 17px;border-radius:10px;background:#ffc36a;color:#26160c;text-decoration:none;font-weight:bold}.foot{margin-top:24px;color:#c1a990;font-size:12px}</style></head><body><main class=\"wrap\"><div class=\"tag\">Simple Browser Easter egg</div><h1>Well, that's a sandwich.</h1><p class=\"muted\">You found the ALF deep-fried peanut butter and banana sandwich Easter egg.</p><section class=\"card\"><div class=\"tag\">ALF · Season 3, Episode 15</div><h2>Suspicious Minds</h2><p class=\"episode\">Originally aired January 23, 1989</p><p class=\"muted\">In this episode, ALF brings up the deep-fried peanut butter and banana sandwich associated with Elvis Presley. It's a wonderfully strange bit of ALF food humor.</p><a class=\"link\" href=\"https://www.imdb.com/title/tt0504446/\">View episode on IMDb</a></section><p class=\"foot\">This page is loaded from simple-profile.sprof — no Java Easter egg required.</p></main></body></html>"
+    },
+    {
+      "id": "uzi-sandwich-question",
+      "trigger": "why are you eating a deep fried peanut butter banana sandwich",
+      "title": "Uzi Questions M",
+      "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"theme-color\" content=\"#21152f\"><title>Uzi Questions M</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#49305e,#171321 70%);color:#f5efff;font-family:Arial,sans-serif;display:grid;place-items:center;padding:24px}.scene{width:min(100%,620px);padding:28px;border:1px solid #ffffff30;border-radius:22px;background:#100d19e8;box-shadow:0 20px 70px #0008}.tag{color:#c8a4ff;text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:bold}h1{font-size:clamp(30px,8vw,48px);margin:12px 0 24px}.line{padding:16px 18px;border-radius:14px;margin:12px 0;line-height:1.5}.uzi{background:#39254f;border-left:4px solid #bd8cff}.m{background:#252333;border-left:4px solid #9a91b5}.who{font-weight:bold;color:#d9bdff;display:block;margin-bottom:5px}.footer{color:#a99bb9;font-size:12px;margin-top:22px}</style></head><body><main class=\"scene\"><div class=\"tag\">Simple Browser · Hidden scene</div><h1>The Sandwich Question</h1><div class=\"line uzi\"><span class=\"who\">Uzi</span>N. Why are you eating a deep-fried peanut butter banana sandwich?</div><div class=\"line m\"><span class=\"who\">N</span>Because it looked delicious. Is that a problem?</div><div class=\"line uzi\"><span class=\"who\">Uzi</span>It's practically a science experiment with bread.</div><div class=\"line m\"><span class=\"who\">N</span>Want a bite?</div><div class=\"footer\">A little sandwich-related surprise from Simple.</div></main></body></html>"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "reader-mode",
+      "name": "Reader Mode helper",
+      "enabled": true,
+      "description": "Adds a compact reader-mode action to supported pages.",
+      "script": "(function(){if(document.getElementById('wp-reader-button'))return;var b=document.createElement('button');b.id='wp-reader-button';b.textContent='Reader';b.style='position:fixed;z-index:2147483647;right:12px;bottom:12px;padding:10px 14px;border:0;border-radius:20px;background:#4338ca;color:white;font-weight:bold;box-shadow:0 3px 16px #0006';b.onclick=function(){document.body.style.maxWidth='760px';document.body.style.margin='24px auto';document.body.style.padding='0 18px';document.body.style.lineHeight='1.7';document.body.style.fontSize='18px';};document.documentElement.appendChild(b);})();"
+    }
+  ],
+  "settings": {
+    "javascript": true,
+    "domStorage": true,
+    "restoreLastTabs": true,
+    "desktopMode": false
+  },
+  "sourceApp": "kennymonster454/simple",
+  "sourceProfileVersion": "1.0.18"
+}
