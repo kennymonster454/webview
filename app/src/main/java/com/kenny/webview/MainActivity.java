@@ -361,10 +361,10 @@ public class MainActivity extends Activity {
                     entries.put(entry);
                 }
                 String payload=entries.toString();
-                runOnUiThread(() -> { if(!tab.view.isDestroyed()) tab.view.evaluateJavascript("storeItems("+JSONObject.quote(payload)+")",null); });
+                runOnUiThread(() -> { if(tabs.contains(tab) && !isFinishing()) tab.view.evaluateJavascript("storeItems("+JSONObject.quote(payload)+")",null); });
             } catch(Exception e) {
                 String message=e.getMessage()==null?"Could not load store":e.getMessage();
-                runOnUiThread(() -> { if(!tab.view.isDestroyed()) tab.view.evaluateJavascript("document.getElementById('items').textContent="+JSONObject.quote("Store unavailable: "+message),null); });
+                runOnUiThread(() -> { if(tabs.contains(tab) && !isFinishing()) tab.view.evaluateJavascript("document.getElementById('items').textContent="+JSONObject.quote("Store unavailable: "+message),null); });
             } finally { if(connection!=null)connection.disconnect(); }
         }).start();
     }
