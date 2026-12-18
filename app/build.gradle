@@ -1,5 +1,14 @@
 plugins { id 'com.android.application' }
 
+def signingStore = System.getenv('WEBVIEW_SIGNING_STORE')
+def signingStorePassword = System.getenv('WEBVIEW_SIGNING_STORE_PASSWORD')
+def signingKeyAlias = System.getenv('WEBVIEW_SIGNING_KEY_ALIAS')
+def signingKeyPassword = System.getenv('WEBVIEW_SIGNING_KEY_PASSWORD')
+
+if (!signingStore || !signingStorePassword || !signingKeyAlias || !signingKeyPassword) {
+    throw new GradleException("Release signing environment is incomplete. Configure the WebView GitHub Actions signing secrets.")
+}
+
 android {
     namespace 'com.kenny.webview'
     compileSdk 36
@@ -10,5 +19,21 @@ android {
         versionCode 100
         versionName '1.0.0'
     }
-    buildTypes { release { minifyEnabled false } }
+
+    signingConfigs {
+        release {
+            storeFile file(signingStore)
+            storePassword signingStorePassword
+            keyAlias signingKeyAlias
+            keyPassword signingKeyPassword
+            storeType 'PKCS12'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
 }
