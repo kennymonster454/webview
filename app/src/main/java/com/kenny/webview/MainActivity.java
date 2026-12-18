@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.inputmethod.EditorInfo;
 import android.view.View;
@@ -29,6 +30,11 @@ public class MainActivity extends Activity {
     private static final int PICK_WP = 71;
     private static final int PICK_HTML = 72;
     private static final String HOME = "wp://home";
+    private static final int INK = Color.rgb(17, 15, 34);
+    private static final int PANEL = Color.rgb(35, 28, 61);
+    private static final int PURPLE = Color.rgb(119, 86, 235);
+    private static final int CYAN = Color.rgb(66, 211, 220);
+    private static final int TEXT = Color.rgb(248, 246, 255);
 
     private static class Tab {
         String id, title = "New tab", url = HOME;
@@ -38,8 +44,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(17,24,39));
-        getWindow().setNavigationBarColor(Color.rgb(17,24,39));
+        getWindow().setStatusBarColor(Color.rgb(25, 19, 48));
+        getWindow().setNavigationBarColor(Color.rgb(16, 14, 29));
         wpDirectory = new File(getFilesDir(), "WP");
         if (!wpDirectory.exists()) wpDirectory.mkdirs();
         loadWp();
@@ -63,15 +69,15 @@ public class MainActivity extends Activity {
     }
 
     private void buildUi() {
-        root = new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(Color.rgb(17,24,39));
+        root = new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(INK);
         tabStrip = new LinearLayout(this); tabStrip.setOrientation(0); tabStrip.setGravity(Gravity.CENTER_VERTICAL);
-        tabStrip.setPadding(5,5,5,5); tabStrip.setBackgroundColor(Color.rgb(31,41,55));
+        tabStrip.setPadding(7,6,7,6); tabStrip.setBackgroundColor(Color.rgb(35, 27, 59));
         HorizontalScrollView tabsScroll = new HorizontalScrollView(this); tabsScroll.setHorizontalScrollBarEnabled(false);
         tabsScroll.addView(tabStrip);
         root.addView(tabsScroll, new LinearLayout.LayoutParams(-1,48));
 
         toolbar = new LinearLayout(this); toolbar.setOrientation(0); toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(3,4,3,4); toolbar.setBackgroundColor(Color.rgb(17,24,39));
+        toolbar.setPadding(7,7,7,8); toolbar.setBackgroundColor(Color.rgb(25, 19, 48));
         backButton = toolButton("‹", v -> goBack());
         forwardButton = toolButton("›", v -> goForward());
         reloadButton = toolButton("↻", v -> { if (current()!=null) current().view.reload(); });
@@ -79,7 +85,9 @@ public class MainActivity extends Activity {
         address = new EditText(this); address.setSingleLine(true); address.setTextColor(Color.WHITE);
         address.setHintTextColor(Color.LTGRAY); address.setHint("Search or enter address");
         address.setTextSize(14); address.setSelectAllOnFocus(true); address.setImeOptions(EditorInfo.IME_ACTION_GO);
-        address.setPadding(12,0,12,0); address.setBackgroundColor(Color.rgb(55,65,81));
+        address.setPadding(14,0,14,0); address.setBackground(addressShape());
+        address.setHintTextColor(Color.rgb(184, 174, 211));
+        address.setElevation(dp(2));
         toolbar.addView(address,new LinearLayout.LayoutParams(0,44,1));
         Button go = toolButton("GO", v -> submitAddress());
         newTabButton = toolButton("+", v -> addTab(HOME));
@@ -87,16 +95,46 @@ public class MainActivity extends Activity {
         address.setOnEditorActionListener((v,a,e)->{submitAddress();return true;});
         root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
 
-        content = new LinearLayout(this); content.setOrientation(1);
+        content = new LinearLayout(this); content.setOrientation(1); content.setBackgroundColor(INK);
         root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
     }
 
     private Button toolButton(String label, View.OnClickListener click) {
         Button b = new Button(this); b.setText(label); b.setTextSize(13); b.setMinWidth(42);
-        b.setPadding(5,0,5,0); b.setOnClickListener(click);
+        b.setAllCaps(false); b.setTypeface(Typeface.DEFAULT, Typeface.BOLD); b.setTextColor(TEXT);
+        b.setPadding(7,0,7,0); b.setBackground(buttonShape(label)); b.setElevation(dp(2));
+        b.setOnClickListener(click);
         toolbar.addView(b,new LinearLayout.LayoutParams(-2,44));
         return b;
+    }
+
+    private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+
+    private GradientDrawable rounded(int color, int strokeColor, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        if (strokeColor != Color.TRANSPARENT) d.setStroke(dp(1), strokeColor);
+        return d;
+    }
+
+    private android.graphics.drawable.Drawable addressShape() {
+        return rounded(Color.rgb(43, 35, 72), Color.rgb(103, 82, 160), 18);
+    }
+
+    private android.graphics.drawable.Drawable buttonShape(String label) {
+        int color = label.equals("GO") ? PURPLE :
+            (label.equals("+") ? Color.rgb(35, 112, 125) :
+            (label.equals("⋮") ? Color.rgb(75, 54, 121) : PANEL));
+        int stroke = label.equals("GO") ? Color.rgb(157, 132, 255) :
+            (label.equals("+") ? CYAN : Color.rgb(83, 69, 125));
+        return rounded(color, stroke, 13);
+    }
+
+    private android.graphics.drawable.Drawable tabShape(boolean active) {
+        return rounded(active ? Color.rgb(103, 72, 204) : Color.rgb(48, 39, 75),
+            active ? Color.rgb(174, 151, 255) : Color.rgb(72, 59, 105), 13);
     }
 
     private Tab current() { return activeTab>=0 && activeTab<tabs.size()?tabs.get(activeTab):null; }
@@ -160,7 +198,10 @@ public class MainActivity extends Activity {
             Button chip=new Button(this); String name=tab.title==null?"Tab":tab.title;
             if(name.length()>13) name=name.substring(0,12)+"…";
             chip.setText((i==activeTab?"● ":"")+name); chip.setTextSize(11); chip.setAllCaps(false);
-            chip.setPadding(8,0,8,0); chip.setMinWidth(70);
+            chip.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            chip.setTextColor(i==activeTab?Color.WHITE:Color.rgb(211,203,232));
+            chip.setPadding(9,0,9,0); chip.setMinWidth(70);
+            chip.setBackground(tabShape(i==activeTab)); chip.setElevation(i==activeTab?dp(3):0);
             chip.setOnClickListener(v->{ if (index<tabs.size()) selectTab(index); });
             chip.setOnLongClickListener(v->{new AlertDialog.Builder(this).setItems(new String[]{"Switch to tab","Close tab"},(d,which)->{if(which==0)selectTab(index);else closeTab(index);}).show();return true;});
             chip.setTag(i); tabStrip.addView(chip);
