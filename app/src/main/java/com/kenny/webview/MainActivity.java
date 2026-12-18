@@ -51,10 +51,8 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(16, 14, 29));
         wpDirectory = new File(getFilesDir(), "WP");
         if (!wpDirectory.exists()) wpDirectory.mkdirs();
-        boolean firstInstall = !new File(wpDirectory, "active.wp").exists();
         loadWp();
         buildUi();
-        if (firstInstall) updateWp(false);
         if (getPreferences(0).getBoolean("restore", true)) restoreTabs();
         if (tabs.isEmpty()) addTab(HOME);
     }
@@ -287,6 +285,7 @@ public class MainActivity extends Activity {
         if(key.isEmpty())key="home";
         if(key.equalsIgnoreCase("extensions")) { showInternal(tab,"Extensions",extensionsHtml()); return; }
         if(key.equalsIgnoreCase("profiles")) { showInternal(tab,"Web Profiles",profilesHtml()); return; }
+        if(key.equalsIgnoreCase("store")) { showInternal(tab,"WP Store",storeHtml()); loadWpStore(tab); return; }
         if(key.equalsIgnoreCase("newtab"))key="home";
         JSONArray shortcuts=wp.optJSONArray("shortcuts");
         if(shortcuts!=null) for(int i=0;i<shortcuts.length();i++) {
@@ -330,56 +329,69 @@ public class MainActivity extends Activity {
         String version = wp.optString("profileVersion", "unknown");
         StringBuilder h = new StringBuilder("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font:16px Arial;background:#111827;color:white;padding:24px'><h1>Web Profiles</h1><section style='padding:18px;background:#1f2937;border-radius:14px'><h2 style='margin-top:0'>");
         h.append(escape(wp.optString("name", "Unnamed"))).append("</h2><p>Installed version: ").append(escape(version));
-        h.append("</p><p>Source: kennymonster454/simple</p><button onclick='WebProfileBridge.updateWp()' style='width:100%;padding:14px;border:0;border-radius:10px;background:#6748cc;color:white;font-size:16px;font-weight:bold'>Update WP</button>");
-        h.append("<p style='color:#aeb4c2;font-size:13px'>Checks GitHub for the latest Web Profile and installs it when a newer version is available.</p></section></body>");
+        h.append("</p><p>Saved on this device.</p><button onclick='location.href="wp://store"' style='width:100%;padding:14px;border:0;border-radius:10px;background:#6748cc;color:white;font-size:16px;font-weight:bold'>Browse WP Store</button></section></body>");
         return h.toString();
     }
 
-    private class WebProfileBridge {
-        @JavascriptInterface public void updateWp() {
-            runOnUiThread(() -> MainActivity.this.updateWp(true));
-        }
+    private String storeHtml() {
+        return "<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font:16px Arial;background:#111827;color:white;padding:24px'><h1>WP Store</h1><p style='color:#aeb4c2'>Browse Web Profiles published in the WebView repository's wp-store folder.</p><div id='items'>Loading Web Profiles…</div><button onclick='WebProfileBridge.refreshStore()' style='margin-top:16px;width:100%;padding:13px;border:0;border-radius:10px;background:#374151;color:white'>Refresh Store</button><script>function storeItems(json){let items=JSON.parse(json),box=document.getElementById('items');box.innerHTML='';if(!items.length){box.textContent='No .wp files found in the store yet.';return;}items.forEach(x=>{let card=document.createElement('section');card.style='padding:16px;margin:12px 0;background:#1f2937;border-radius:12px';let title=document.createElement('b');title.textContent=x.name;let p=document.createElement('p');p.textContent=x.version?'Version '+x.version:'Web Profile';let b=document.createElement('button');b.textContent='Download & Install';b.style='width:100%;padding:12px;border:0;border-radius:9px;background:#6748cc;color:white;font-weight:bold';b.onclick=()=>WebProfileBridge.installWp(x.url,x.file);card.append(title,p,b);box.append(card);});}</script></body>";
     }
 
-    private void updateWp(boolean showMessages) {
-        if (showMessages) Toast.makeText(this, "Checking GitHub for WP updates…", Toast.LENGTH_SHORT).show();
+    private class WebProfileBridge {
+        @JavascriptInterface public void refreshStore() { runOnUiThread(() -> { if(current()!=null) loadWpStore(current()); }); }
+        @JavascriptInterface public void installWp(String url, String file) { installStoreWp(url, file); }
+    }
+
+    private void loadWpStore(Tab tab) {
         new Thread(() -> {
-            HttpURLConnection connection = null;
+            HttpURLConnection connection=null;
             try {
-                URL url = new URL("https://raw.githubusercontent.com/kennymonster454/simple/main/app/android/app/src/main/assets/simple-profile.sprof");
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod("GET");
-                connection.setConnectTimeout(12000);
-                connection.setReadTimeout(12000);
-                connection.setRequestProperty("Cache-Control", "no-cache");
-                int status = connection.getResponseCode();
-                if (status != HttpURLConnection.HTTP_OK) throw new IOException("GitHub returned HTTP " + status);
-                String raw;
-                try (InputStream in = connection.getInputStream()) { raw = read(in); }
-                JSONObject candidate = new JSONObject(raw);
-                if (!"WEB_PROFILE".equals(candidate.optString("format"))) throw new IOException("GitHub file is not a WEB_PROFILE");
-                String latest = candidate.optString("profileVersion", "0");
-                String installed = wp.optString("profileVersion", "0");
-                if (compareVersions(latest, installed) <= 0 && new File(wpDirectory, "active.wp").exists()) {
-                    runOnUiThread(() -> {
-                        if (showMessages) Toast.makeText(this, "WP is already up to date (" + installed + ").", Toast.LENGTH_LONG).show();
-                    });
-                    return;
+                URL url=new URL("https://api.github.com/repos/kennymonster454/webview/contents/wp-store");
+                connection=(HttpURLConnection)url.openConnection();
+                connection.setConnectTimeout(12000); connection.setReadTimeout(12000);
+                connection.setRequestProperty("Accept","application/vnd.github+json");
+                String json; try(InputStream in=connection.getInputStream()){json=read(in);}
+                JSONArray files=new JSONArray(json), entries=new JSONArray();
+                for(int i=0;i<files.length();i++) {
+                    JSONObject item=files.optJSONObject(i); if(item==null)continue;
+                    String name=item.optString("name","");
+                    if(!name.toLowerCase(Locale.ROOT).endsWith(".wp"))continue;
+                    JSONObject entry=new JSONObject();
+                    entry.put("name",name); entry.put("file",name); entry.put("url",item.optString("download_url",""));
+                    entries.put(entry);
                 }
-                write(new File(wpDirectory, "active.wp"), raw);
+                String payload=entries.toString();
+                runOnUiThread(() -> { if(!tab.view.isDestroyed()) tab.view.evaluateJavascript("storeItems("+JSONObject.quote(payload)+")",null); });
+            } catch(Exception e) {
+                String message=e.getMessage()==null?"Could not load store":e.getMessage();
+                runOnUiThread(() -> { if(!tab.view.isDestroyed()) tab.view.evaluateJavascript("document.getElementById('items').textContent="+JSONObject.quote("Store unavailable: "+message),null); });
+            } finally { if(connection!=null)connection.disconnect(); }
+        }).start();
+    }
+
+    private void installStoreWp(String downloadUrl, String filename) {
+        if(downloadUrl==null || !downloadUrl.startsWith("https://raw.githubusercontent.com/kennymonster454/webview/main/wp-store/") || filename==null || !filename.matches("[A-Za-z0-9._-]+\\.wp")) {
+            runOnUiThread(() -> Toast.makeText(this,"Invalid WP Store download.",Toast.LENGTH_LONG).show()); return;
+        }
+        new Thread(() -> {
+            HttpURLConnection connection=null;
+            try {
+                connection=(HttpURLConnection)new URL(downloadUrl).openConnection();
+                connection.setConnectTimeout(12000); connection.setReadTimeout(12000);
+                String raw; try(InputStream in=connection.getInputStream()){raw=read(in);}
+                JSONObject candidate=new JSONObject(raw);
+                if(!"WEB_PROFILE".equals(candidate.optString("format")))throw new IOException("This file is not a WEB_PROFILE.");
+                write(new File(wpDirectory,filename),raw);
+                write(new File(wpDirectory,"active.wp"),raw);
                 runOnUiThread(() -> {
-                    wp = candidate;
-                    if (showMessages) Toast.makeText(this, "WP updated to " + latest + ".", Toast.LENGTH_LONG).show();
-                    if (current() != null && current().url.startsWith("wp://profiles")) navigate("wp://profiles");
-                    else if (current() != null && current().url.startsWith("wp://home")) navigate("wp://home");
+                    wp=candidate;
+                    Toast.makeText(this,"Installed "+candidate.optString("name",filename),Toast.LENGTH_LONG).show();
+                    if(current()!=null)navigate("wp://home");
                 });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    if (showMessages) Toast.makeText(this, "WP update failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
+            } catch(Exception e) {
+                String msg=e.getMessage()==null?"Download failed":e.getMessage();
+                runOnUiThread(() -> Toast.makeText(this,"WP install failed: "+msg,Toast.LENGTH_LONG).show());
+            } finally { if(connection!=null)connection.disconnect(); }
         }).start();
     }
 
@@ -400,15 +412,15 @@ public class MainActivity extends Activity {
     }
 
     private void showMenu() {
-        String[] items={"New tab","Extensions","Web Profiles","Open local HTML","Close current tab","Update WP"};
+        String[] items={"New tab","Extensions","Web Profiles","WP Store","Open local HTML","Close current tab"};
         new AlertDialog.Builder(this).setTitle("WebView").setItems(items,(d,n)->{
             switch(n){
                 case 0:addTab(HOME);break;
                 case 1:navigate("wp://extensions");break;
                 case 2:navigate("wp://profiles");break;
-                case 3:pickHtml();break;
-                case 4:if(current()!=null)closeTab(activeTab);break;
-                case 5:updateWp(true);break;
+                case 3:navigate("wp://store");break;
+                case 4:pickHtml();break;
+                case 5:if(current()!=null)closeTab(activeTab);break;
             }
         }).show();
     }
