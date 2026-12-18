@@ -1,5 +1,7 @@
 # WebView
 
+The browser interface uses a colorful purple-and-cyan theme with rounded navigation controls and highlighted active tabs.
+
 Standalone Android browser extracted from Simple's Android `open browser` runtime.
 
 ## Features
